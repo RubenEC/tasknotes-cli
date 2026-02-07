@@ -67,11 +67,17 @@ async function handler(taskId, options = {}) {
     }
     
     if (options.addProjects) {
-      updates.addProjects = options.addProjects.split(',').map(proj => proj.trim());
+      updates.addProjects = options.addProjects.split(',').map(proj => {
+        const trimmed = proj.trim();
+        return trimmed.startsWith('[[') ? trimmed : `[[${trimmed}]]`;
+      });
     }
     
     if (options.removeProjects) {
-      updates.removeProjects = options.removeProjects.split(',').map(proj => proj.trim());
+      updates.removeProjects = options.removeProjects.split(',').map(proj => {
+        const trimmed = proj.trim();
+        return trimmed.startsWith('[[') ? trimmed : `[[${trimmed}]]`;
+      });
     }
 
     if (Object.keys(updates).length === 0) {

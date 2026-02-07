@@ -1,5 +1,5 @@
 const TaskNotesAPI = require('../lib/api');
-const { showSuccess, showError, formatPreview } = require('../lib/utils');
+const { showSuccess, showError, formatPreview, normalizeTaskData } = require('../lib/utils');
 const ora = require('ora');
 
 async function handler(text) {
@@ -17,7 +17,7 @@ async function handler(text) {
     if (!connected) {
       spinner.fail('Cannot connect to TaskNotes API');
       showError('Make sure TaskNotes is running with API enabled');
-      
+
       // Try to auto-discover
       spinner.start('Searching for TaskNotes API...');
       try {
@@ -31,20 +31,25 @@ async function handler(text) {
       }
     }
 
-    // Create the task
-    spinner.text = 'Parsing and creating task...';
-    const result = await api.createTask(text);
-    
+    // Parse the text via NLP, then normalize and create with corrected data
+    spinner.text = 'Parsing task...';
+    const parseResult = await api.parseText(text);
+    const parsed = parseResult.parsed;
+
+    spinner.text = 'Creating task...';
+    const taskData = normalizeTaskData(parsed);
+    const result = await api.createTaskFromData(taskData);
+
     spinner.succeed('Task created successfully!');
-    
+
     // Show what was created
     console.log('\nCreated task:');
-    console.log(`  Title: ${result.task.title}`);
-    console.log(`  File: ${result.task.filePath || result.task.id}`);
-    
-    if (result.parsed) {
+    console.log(`  Title: ${result.title}`);
+    console.log(`  File: ${result.path || result.id}`);
+
+    if (parsed) {
       console.log('\nParsed fields:');
-      console.log(formatPreview(result.parsed));
+      console.log(formatPreview(parsed));
     }
 
   } catch (error) {

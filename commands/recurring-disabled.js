@@ -98,7 +98,10 @@ async function createRecurringTask(api, options) {
       estimate: options.estimate ? parseInt(options.estimate) : null,
       contexts: options.contexts ? options.contexts.split(',').map(c => c.trim()) : [],
       tags: options.tags ? options.tags.split(',').map(t => t.trim()) : [],
-      projects: options.projects ? options.projects.split(',').map(p => p.trim()) : []
+      projects: options.projects ? options.projects.split(',').map(p => {
+        const trimmed = p.trim();
+        return trimmed.startsWith('[[') ? trimmed : `[[${trimmed}]]`;
+      }) : []
     };
     
     if (options.startDate) {

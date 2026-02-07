@@ -1,6 +1,6 @@
 const readline = require('readline');
 const TaskNotesAPI = require('../lib/api');
-const { showError, showSuccess, formatPreview, colors } = require('../lib/utils');
+const { showError, showSuccess, formatPreview, normalizeTaskData, colors } = require('../lib/utils');
 
 let api;
 let lastInput = '';
@@ -53,15 +53,19 @@ async function handler() {
       console.log(colors.dim('Creating task...'));
       
       try {
-        const result = await api.createTask(trimmedInput);
-        
+        // Parse via NLP, then normalize and create with corrected data
+        const parseResult = await api.parseText(trimmedInput);
+        const parsed = parseResult.parsed;
+        const taskData = normalizeTaskData(parsed);
+        const result = await api.createTaskFromData(taskData);
+
         showSuccess('Task created successfully!');
-        console.log(`  Title: ${result.task.title}`);
-        console.log(`  File: ${result.task.filePath || result.task.id}`);
-        
-        if (result.parsed) {
+        console.log(`  Title: ${result.title}`);
+        console.log(`  File: ${result.path || result.id}`);
+
+        if (parsed) {
           console.log('\nParsed fields:');
-          console.log(formatPreview(result.parsed));
+          console.log(formatPreview(parsed));
         }
         
         console.log('\n' + '─'.repeat(process.stdout.columns || 80));
@@ -360,12 +364,12 @@ function formatPreviewInline(parsed) {
   }
   
   if (parsed.dueDate) {
-    const dueStr = parsed.dueTime ? `${parsed.dueDate} ${parsed.dueTime}` : parsed.dueDate;
+    const dueStr = parsed.dueTime ? `${parsed.dueDate}T${parsed.dueTime}` : parsed.dueDate;
     parts.push(colors.warning(`due:${dueStr}`));
   }
   
   if (parsed.scheduledDate) {
-    const scheduledStr = parsed.scheduledTime ? `${parsed.scheduledDate} ${parsed.scheduledTime}` : parsed.scheduledDate;
+    const scheduledStr = parsed.scheduledTime ? `${parsed.scheduledDate}T${parsed.scheduledTime}` : parsed.scheduledDate;
     parts.push(colors.info(`scheduled:${scheduledStr}`));
   }
   
